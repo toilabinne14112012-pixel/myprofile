@@ -1,0 +1,2023 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Check Token Lôi Âm Tự</title>
+  <style>
+    /* Bảng màu Lôi Âm Tự: tím-chàm sâu phối ánh tím điện, hoa cà và ngọc lam */
+    :root {
+      --bg-void: #050510;
+      --bg-indigo: #170d33;
+      --bg-card: rgba(14, 13, 34, 0.84);
+      --bg-card-deep: rgba(24, 15, 48, 0.92);
+      --bg-input: #070613;
+      --border-glass: rgba(167, 139, 250, 0.26);
+      --border-glass-bright: rgba(196, 181, 253, 0.52);
+      --border-row: rgba(139, 92, 246, 0.22);
+      --text-main: #f5f3ff;
+      --text-soft: #ddd6fe;
+      --text-dim: #8b7fb8;
+      --neon-emerald: #10b981;
+      --neon-mint: #2dd4bf;
+      --neon-cyan: #22d3ee;
+      --neon-violet: #6d28d9;
+      --neon-amethyst: #9333ea;
+      --neon-pink: #d946ef;
+      --neon-rose: #f43f5e;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-void);
+      background-image:
+        radial-gradient(circle at 50% 3%, rgba(147, 51, 234, 0.24), transparent 56%),
+        radial-gradient(circle at 10% 36%, rgba(34, 211, 238, 0.11), transparent 48%),
+        radial-gradient(circle at 90% 68%, rgba(217, 70, 239, 0.12), transparent 52%),
+        radial-gradient(circle at 50% 96%, rgba(109, 40, 217, 0.14), transparent 58%),
+        linear-gradient(180deg, var(--bg-indigo) 0%, var(--bg-void) 100%);
+      color: var(--text-main);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    /* Hạt ánh sao lấp lánh trên nền toàn trang */
+    .sparkle-field {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .sparkle-dot {
+      position: absolute;
+      border-radius: 999px;
+      background: radial-gradient(circle, #ffffff 0%, rgba(233, 213, 255, 0.88) 45%, transparent 78%);
+      box-shadow: 0 0 9px rgba(233, 213, 255, 0.82), 0 0 16px rgba(147, 51, 234, 0.52);
+      opacity: 0.2;
+      will-change: transform, opacity;
+      animation: ambientTwinkle var(--twinkle-dur, 3.8s) ease-in-out var(--twinkle-delay, 0s) infinite;
+    }
+
+    .sparkle-dot--cyan {
+      box-shadow: 0 0 9px rgba(34, 211, 238, 0.9), 0 0 16px rgba(34, 211, 238, 0.45);
+    }
+
+    .sparkle-dot--pink {
+      box-shadow: 0 0 9px rgba(232, 121, 249, 0.9), 0 0 16px rgba(217, 70, 239, 0.48);
+    }
+
+    @keyframes ambientTwinkle {
+      0%, 100% {
+        opacity: 0.16;
+        transform: scale(0.75);
+      }
+      50% {
+        opacity: 0.95;
+        transform: scale(1.3);
+      }
+    }
+
+    /* Khung ứng dụng tối ưu di động canh giữa màn hình */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 16px 12px 42px;
+    }
+
+    /* Viền ngoài mỏng phối ngọc lam - tím điện - hoa cà ôm sát các khối kính mờ */
+    .outer-glow {
+      position: relative;
+      border-radius: 26px;
+      padding: 1.5px;
+      background: linear-gradient(
+        150deg,
+        var(--neon-mint) 0%,
+        var(--neon-cyan) 24%,
+        var(--neon-amethyst) 60%,
+        var(--neon-pink) 100%
+      );
+      box-shadow:
+        0 0 24px -8px rgba(147, 51, 234, 0.38),
+        0 20px 44px -18px rgba(0, 0, 0, 0.92);
+    }
+
+    .inner-shell {
+      position: relative;
+      border-radius: 24.5px;
+      padding: 14px 13px 16px;
+      background: linear-gradient(180deg, rgba(22, 14, 45, 0.92) 0%, rgba(9, 10, 24, 0.96) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      overflow: hidden;
+    }
+
+    /* Luồng ánh sáng quét định kỳ qua các thẻ kính */
+    .surface-shimmer {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .surface-shimmer::before {
+      content: "";
+      position: absolute;
+      top: -45%;
+      left: -80%;
+      width: 42%;
+      height: 190%;
+      background: linear-gradient(
+        112deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.02) 38%,
+        rgba(221, 214, 254, 0.16) 50%,
+        rgba(255, 255, 255, 0.02) 62%,
+        transparent 100%
+      );
+      transform: skewX(-20deg);
+      pointer-events: none;
+      will-change: transform, opacity;
+      animation: cardShimmerSweep var(--shimmer-dur, 6.8s) ease-in-out var(--shimmer-delay, 0s) infinite;
+    }
+
+    @keyframes cardShimmerSweep {
+      0%, 72% {
+        left: -80%;
+        opacity: 0;
+      }
+      80% {
+        opacity: 1;
+      }
+      100% {
+        left: 145%;
+        opacity: 0;
+      }
+    }
+
+    .top-accent-line {
+      position: absolute;
+      top: 0;
+      left: 18px;
+      right: 18px;
+      height: 2.5px;
+      border-radius: 0 0 999px 999px;
+      background: linear-gradient(
+        90deg,
+        var(--neon-mint) 0%,
+        var(--neon-cyan) 32%,
+        var(--neon-amethyst) 68%,
+        var(--neon-pink) 100%
+      );
+      box-shadow: 0 0 10px rgba(34, 211, 238, 0.42);
+    }
+
+    /* 1. Khung tiêu đề ánh điện lấp lánh canh giữa */
+    .header-card {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-glass);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 12px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.1),
+        0 0 24px -8px rgba(147, 51, 234, 0.58);
+    }
+
+    .header-pill {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      margin: 0 auto;
+      padding: 8px 20px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(14, 13, 34, 0.96), rgba(26, 15, 50, 0.94));
+      border: 1px solid var(--border-glass-bright);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.16),
+        0 0 24px -4px rgba(147, 51, 234, 0.72);
+      max-width: 100%;
+      overflow: hidden;
+    }
+
+    .header-pill::after {
+      content: "";
+      position: absolute;
+      top: -35%;
+      left: -65%;
+      width: 45%;
+      height: 170%;
+      background: linear-gradient(
+        115deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.05) 35%,
+        rgba(255, 255, 255, 0.46) 50%,
+        rgba(255, 255, 255, 0.05) 65%,
+        transparent 100%
+      );
+      transform: skewX(-22deg);
+      pointer-events: none;
+      animation: titleSparkleSweep 3.6s ease-in-out infinite;
+    }
+
+    .pill-star {
+      position: absolute;
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: #ffffff;
+      box-shadow: 0 0 8px #ffffff, 0 0 14px rgba(34, 211, 238, 0.9);
+      pointer-events: none;
+      z-index: 2;
+      animation: pillStarPop 2.4s ease-in-out infinite;
+    }
+
+    .pill-star--tl {
+      top: 5px;
+      left: 12px;
+      animation-delay: 0s;
+    }
+
+    .pill-star--tr {
+      top: 6px;
+      right: 14px;
+      background: #67e8f9;
+      box-shadow: 0 0 8px #67e8f9, 0 0 14px rgba(217, 70, 239, 0.85);
+      animation-delay: 0.8s;
+    }
+
+    .pill-star--bl {
+      bottom: 5px;
+      left: 22px;
+      background: #e879f9;
+      box-shadow: 0 0 8px #e879f9, 0 0 14px rgba(147, 51, 234, 0.85);
+      animation-delay: 1.5s;
+    }
+
+    @keyframes pillStarPop {
+      0%, 100% {
+        opacity: 0.15;
+        transform: scale(0.6);
+      }
+      50% {
+        opacity: 1;
+        transform: scale(1.35);
+      }
+    }
+
+    .brand-title {
+      position: relative;
+      z-index: 1;
+      margin: 0;
+      text-align: center;
+      font-size: 17.5px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      line-height: 1.25;
+      background-image: linear-gradient(
+        90deg,
+        #e879f9 0%,
+        #a855f7 22%,
+        #22d3ee 48%,
+        #2dd4bf 72%,
+        #c084fc 88%,
+        #e879f9 100%
+      );
+      background-size: 240% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 6px rgba(147, 51, 234, 0.36));
+      animation: gradient-shift 6s linear infinite, titleGlowPulse 3.6s ease-in-out infinite;
+    }
+
+    @keyframes gradient-shift {
+      0% {
+        background-position: 0% 50%;
+      }
+      100% {
+        background-position: 240% 50%;
+      }
+    }
+
+    @keyframes titleGlowPulse {
+      0%, 100% {
+        filter: drop-shadow(0 0 4px rgba(147, 51, 234, 0.28));
+      }
+      50% {
+        filter: drop-shadow(0 0 9px rgba(34, 211, 238, 0.36));
+      }
+    }
+
+    @keyframes titleSparkleSweep {
+      0%, 62% {
+        left: -65%;
+        opacity: 0;
+      }
+      72% {
+        opacity: 1;
+      }
+      100% {
+        left: 135%;
+        opacity: 0;
+      }
+    }
+
+    /* 2. Thẻ trạng thái chứa huy hiệu, thống kê 2 cột, bộ đếm token đã dán & thanh tiến độ */
+    .status-thread-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-glass);
+      border-radius: 16px;
+      padding: 13px 12px 14px;
+      margin-bottom: 12px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    .creator-row {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      margin-bottom: 11px;
+    }
+
+    .creator-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      margin: 0 auto;
+      padding: 6px 18px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.015em;
+      color: var(--text-soft);
+      background: linear-gradient(120deg, rgba(126, 34, 206, 0.42), rgba(34, 211, 238, 0.16));
+      border: 1px solid var(--border-glass-bright);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.16),
+        0 0 18px -4px rgba(147, 51, 234, 0.65);
+      white-space: nowrap;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .live-dead-box {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      width: 100%;
+      margin: 0 auto 12px;
+      padding: 10px 10px 11px;
+      border-radius: 14px;
+      background-color: var(--bg-card-deep);
+      border: 1px solid rgba(167, 139, 250, 0.34);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+        0 0 20px -8px rgba(147, 51, 234, 0.5);
+      text-align: center;
+    }
+
+    .live-dead-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+      width: 100%;
+    }
+
+    .stat-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 8px 10px;
+      border-radius: 11px;
+      background: rgba(7, 6, 19, 0.92);
+      transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+    }
+
+    .stat-box--live {
+      border: 1px solid rgba(16, 185, 129, 0.44);
+      box-shadow: 0 0 12px -4px rgba(16, 185, 129, 0.38);
+    }
+
+    .stat-box--dead {
+      border: 1px solid rgba(244, 63, 94, 0.44);
+      box-shadow: 0 0 12px -4px rgba(244, 63, 94, 0.38);
+    }
+
+    .stat-box.is-ticking {
+      transform: scale(1.05);
+    }
+
+    .stat-box--live.is-ticking {
+      border-color: var(--neon-emerald);
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.52);
+    }
+
+    .stat-box--dead.is-ticking {
+      border-color: var(--neon-rose);
+      box-shadow: 0 0 16px rgba(244, 63, 94, 0.52);
+    }
+
+    .stat-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .stat-box--live .stat-label {
+      color: #6ee7b7;
+    }
+
+    .stat-box--dead .stat-label {
+      color: #fda4af;
+    }
+
+    .stat-count {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1.15;
+      transition: transform 180ms ease;
+    }
+
+    .stat-box.is-ticking .stat-count {
+      transform: translateY(-1px) scale(1.08);
+    }
+
+    .stat-box--live .stat-count {
+      color: var(--neon-emerald);
+      text-shadow: 0 0 8px rgba(16, 185, 129, 0.35);
+    }
+
+    .stat-box--dead .stat-count {
+      color: var(--neon-rose);
+      text-shadow: 0 0 8px rgba(244, 63, 94, 0.35);
+    }
+
+    .btn-check:focus-visible,
+    .btn-clear:focus-visible,
+    .btn-quick-copy:focus-visible,
+    .token-textarea:focus-visible {
+      outline: 2px solid var(--neon-cyan);
+      outline-offset: 2px;
+    }
+
+    .pasted-counter-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      margin: 0 auto;
+      padding: 4px 13px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.012em;
+      color: var(--text-soft);
+      background: rgba(14, 13, 34, 0.94);
+      border: 1px solid rgba(168, 85, 247, 0.48);
+      box-shadow: 0 0 14px -4px rgba(147, 51, 234, 0.55);
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease, color 180ms ease;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .pasted-counter-pill.is-pulsing {
+      transform: scale(1.13) translateY(-1px);
+      color: #ffffff;
+      border-color: var(--neon-cyan);
+      background: rgba(34, 211, 238, 0.22);
+      box-shadow:
+        0 0 20px rgba(34, 211, 238, 0.72),
+        0 0 14px rgba(147, 51, 234, 0.65);
+    }
+
+    .pasted-counter-pill.is-capped {
+      border-color: rgba(244, 63, 94, 0.85);
+      color: #ffe4e6;
+      box-shadow: 0 0 16px rgba(244, 63, 94, 0.62);
+    }
+
+    .progress-track {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background-color: var(--bg-void);
+      border: 1px solid rgba(147, 51, 234, 0.36);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--neon-emerald) 0%, var(--neon-cyan) 52%, var(--neon-amethyst) 100%);
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.52);
+      transition: width 220ms ease;
+    }
+
+    /* 3. Ô nhập văn bản & nút Kiểm tra / Dừng / Xoá */
+    .input-frame-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-glass);
+      border-radius: 16px;
+      padding: 11px;
+      margin-bottom: 12px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    .textarea-glow-wrap {
+      border-radius: 15px;
+      padding: 1.5px;
+      background: linear-gradient(
+        135deg,
+        var(--neon-amethyst) 0%,
+        var(--neon-pink) 52%,
+        var(--neon-cyan) 100%
+      );
+      box-shadow: 0 8px 26px -10px rgba(147, 51, 234, 0.58);
+      transition: box-shadow 180ms ease, filter 180ms ease;
+    }
+
+    .textarea-glow-wrap:focus-within {
+      box-shadow:
+        0 0 24px -4px rgba(34, 211, 238, 0.48),
+        0 10px 30px -8px rgba(217, 70, 239, 0.62);
+      filter: brightness(1.04);
+    }
+
+    .token-textarea {
+      display: block;
+      width: 100%;
+      min-height: 142px;
+      max-height: 240px;
+      padding: 12px 13px;
+      border: none;
+      border-radius: 13.5px;
+      background-color: var(--bg-input);
+      color: var(--text-soft);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 13px;
+      line-height: 1.52;
+      resize: vertical;
+      outline: none;
+    }
+
+    .token-textarea::placeholder {
+      color: var(--text-dim);
+    }
+
+    .actions-bar {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-top: 10px;
+    }
+
+    .btn-check {
+      flex: 1 1 auto;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 16px;
+      min-height: 44px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #051814;
+      background: linear-gradient(110deg, var(--neon-mint) 0%, var(--neon-cyan) 100%);
+      box-shadow: 0 6px 16px -6px rgba(34, 211, 238, 0.36);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 140ms ease, filter 140ms ease, opacity 140ms ease;
+    }
+
+    .btn-check:hover:not(:disabled) {
+      transform: translateY(-1.5px);
+      filter: brightness(1.07);
+    }
+
+    .btn-check:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn-check.is-stopping {
+      color: #ffffff;
+      background: linear-gradient(110deg, var(--neon-amethyst) 0%, var(--neon-pink) 100%);
+      box-shadow: 0 6px 18px -4px rgba(217, 70, 239, 0.5);
+    }
+
+    .btn-check:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-clear {
+      flex: 0 0 auto;
+      min-width: 88px;
+      border: 1px solid rgba(216, 180, 254, 0.45);
+      border-radius: 12px;
+      padding: 11px 16px;
+      min-height: 44px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      background: linear-gradient(135deg, rgba(109, 40, 217, 0.46) 0%, rgba(217, 70, 239, 0.38) 100%);
+      box-shadow: 0 6px 18px -6px rgba(147, 51, 234, 0.52);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 140ms ease, filter 140ms ease, opacity 140ms ease, border-color 140ms ease;
+    }
+
+    .btn-clear:hover:not(:disabled) {
+      transform: translateY(-1.5px);
+      filter: brightness(1.1);
+      border-color: rgba(255, 255, 255, 0.82);
+    }
+
+    .btn-clear:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn-clear:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    /* 4. Khung "Kết quả" và danh sách hàng không cho phép bôi đen/sao chép trực tiếp */
+    .results-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-glass);
+      border-radius: 16px;
+      padding: 13px 12px 14px;
+      margin-bottom: 12px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      user-select: none;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    .results-title {
+      position: relative;
+      z-index: 1;
+      margin: 0 0 9px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .results-list {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      min-height: 150px;
+      max-height: 440px;
+      overflow-y: auto;
+      padding-right: 2px;
+      user-select: none;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    .results-list::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .results-list::-webkit-scrollbar-thumb {
+      background: rgba(147, 51, 234, 0.5);
+      border-radius: 999px;
+    }
+
+    .results-empty {
+      margin: auto;
+      padding: 28px 8px;
+      font-size: 13px;
+      color: var(--text-dim);
+      text-align: center;
+      user-select: none;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    .result-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 13px;
+      border-radius: 12px;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-row);
+      user-select: none;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      -webkit-touch-callout: none;
+      cursor: default;
+    }
+
+    .result-left {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .masked-token {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .handle-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.3;
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.34);
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .status-dot.is-valid {
+      background: linear-gradient(135deg, var(--neon-mint) 0%, var(--neon-cyan) 100%);
+      box-shadow: 0 0 9px rgba(34, 211, 238, 0.92);
+    }
+
+    .status-dot.is-invalid {
+      background-color: var(--neon-rose);
+      opacity: 0.85;
+      box-shadow: 0 0 7px rgba(244, 63, 94, 0.52);
+    }
+
+    /* 5. Thẻ nút "Sao chép nhanh" */
+    .quick-copy-card {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-glass);
+      border-radius: 16px;
+      padding: 13px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    .btn-quick-copy {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 22px;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #051814;
+      background: linear-gradient(110deg, var(--neon-mint) 0%, var(--neon-cyan) 100%);
+      box-shadow: 0 6px 18px -6px rgba(34, 211, 238, 0.34);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 140ms ease, filter 140ms ease, opacity 140ms ease;
+    }
+
+    .btn-quick-copy:hover:not(:disabled) {
+      transform: translateY(-1.5px);
+      filter: brightness(1.07);
+    }
+
+    .btn-quick-copy:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn-quick-copy:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    @media (min-width: 640px) {
+      .btn-quick-copy {
+        width: auto;
+        min-width: 196px;
+      }
+    }
+
+    /* Toast thông báo */
+    .toast-banner {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      z-index: 30;
+      transform: translate(-50%, 14px);
+      opacity: 0;
+      pointer-events: none;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-soft);
+      background: rgba(23, 12, 48, 0.96);
+      border: 1px solid rgba(216, 180, 254, 0.55);
+      box-shadow: 0 10px 28px -6px rgba(0, 0, 0, 0.8), 0 0 18px -4px rgba(147, 51, 234, 0.68);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      max-width: calc(100vw - 24px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+
+    .toast-banner.is-visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .sparkle-dot,
+      .surface-shimmer::before,
+      .header-pill::after,
+      .pill-star,
+      .brand-title,
+      .toast-banner,
+      .progress-fill,
+      .btn-check,
+      .btn-clear,
+      .btn-quick-copy,
+      .pasted-counter-pill,
+      .stat-box,
+      .stat-count {
+        animation: none !important;
+        transition: none !important;
+      }
+
+      .sparkle-field,
+      .surface-shimmer::before,
+      .header-pill::after,
+      .pill-star {
+        display: none !important;
+      }
+
+      .brand-title {
+        background-position: 25% 50%;
+        filter: drop-shadow(0 0 6px rgba(168, 85, 247, 0.3));
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Hạt ánh sao lấp lánh trên nền toàn trang -->
+  <div id="sparkleField" class="sparkle-field" aria-hidden="true"></div>
+
+  <main class="app-shell">
+    <div class="outer-glow">
+      <div class="inner-shell">
+        <div class="top-accent-line" aria-hidden="true"></div>
+
+        <!-- 1. Khung tiêu đề ánh điện lấp lánh canh giữa -->
+        <header class="header-card surface-shimmer" style="--shimmer-dur: 5.8s; --shimmer-delay: 0.4s;">
+          <div class="header-pill">
+            <span class="pill-star pill-star--tl" aria-hidden="true"></span>
+            <span class="pill-star pill-star--tr" aria-hidden="true"></span>
+            <span class="pill-star pill-star--bl" aria-hidden="true"></span>
+            <h1 class="brand-title">Check Token Lôi Âm Tự</h1>
+          </div>
+        </header>
+
+        <!-- 2. Thẻ trạng thái chứa huy hiệu, thống kê 2 cột, bộ đếm token đã dán & thanh tiến độ -->
+        <section class="status-thread-card surface-shimmer" style="--shimmer-dur: 7.2s; --shimmer-delay: 1.8s;" aria-label="Thống kê Token Sống và Token Chết">
+          <div class="creator-row">
+            <span class="creator-badge">Admin Em Bin 2k15 👑</span>
+          </div>
+          <div class="live-dead-box">
+            <div class="live-dead-grid">
+              <div id="liveStatBox" class="stat-box stat-box--live">
+                <span class="stat-label">Token Sống</span>
+                <span id="liveTokenCount" class="stat-count" aria-live="polite">0</span>
+              </div>
+              <div id="deadStatBox" class="stat-box stat-box--dead">
+                <span class="stat-label">Token Chết</span>
+                <span id="deadTokenCount" class="stat-count" aria-live="polite">0</span>
+              </div>
+            </div>
+            <span id="pastedCounterPill" class="pasted-counter-pill" aria-live="polite">Token đã dán: 0</span>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div id="progressFill" class="progress-fill"></div>
+          </div>
+        </section>
+
+        <!-- 3. Ô nhập văn bản & nút Kiểm tra / Dừng / Xoá -->
+        <section class="input-frame-card surface-shimmer" style="--shimmer-dur: 7.8s; --shimmer-delay: 1.2s;" aria-label="Danh sách token">
+          <div class="textarea-glow-wrap">
+            <textarea
+              id="tokenInput"
+              class="token-textarea"
+              placeholder="Nhập tối đa 100 token Discord, mỗi dòng..!"
+              spellcheck="false"
+            ></textarea>
+          </div>
+
+          <div class="actions-bar">
+            <button id="checkBtn" type="button" class="btn-check">Kiểm tra</button>
+            <button id="clearBtn" type="button" class="btn-clear">Xoá</button>
+          </div>
+        </section>
+
+        <!-- 4. Khung "Kết quả" -->
+        <section class="results-card surface-shimmer" style="--shimmer-dur: 8.4s; --shimmer-delay: 3.1s;" aria-label="Kết quả">
+          <h2 class="results-title">Kết quả</h2>
+          <div id="resultsList" class="results-list">
+            <p class="results-empty">Chưa có kết quả nào.</p>
+          </div>
+        </section>
+
+        <!-- 5. Thẻ nút "Sao chép nhanh" -->
+        <section class="quick-copy-card surface-shimmer" style="--shimmer-dur: 6.8s; --shimmer-delay: 2.3s;" aria-label="Sao chép nhanh">
+          <button id="quickCopyBtn" type="button" class="btn-quick-copy" disabled>Sao chép nhanh</button>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var DISCORD_ME_ENDPOINT = "https://discord.com/api/v10/users/@me";
+      var MAX_TOKENS_LIMIT = 100;
+      var PACING_DELAY_MS = 350;
+      var FALLBACK_RETRY_MS = 1500;
+      var MAX_RETRY_MS = 20000;
+      var MAX_RATE_LIMIT_RETRIES = 4;
+      var REQUEST_TIMEOUT_MS = 10000;
+
+      var SPARKLE_POINTS = [
+        { top: "7%", left: "9%", size: 4, dur: "3.4s", delay: "0.2s", tone: "cyan" },
+        { top: "14%", left: "86%", size: 3, dur: "4.1s", delay: "1.1s", tone: "pink" },
+        { top: "24%", left: "18%", size: 3, dur: "3.7s", delay: "2.2s", tone: "" },
+        { top: "33%", left: "91%", size: 4, dur: "4.5s", delay: "0.7s", tone: "cyan" },
+        { top: "46%", left: "6%", size: 3, dur: "3.9s", delay: "1.6s", tone: "pink" },
+        { top: "58%", left: "88%", size: 3, dur: "4.3s", delay: "2.7s", tone: "" },
+        { top: "71%", left: "12%", size: 4, dur: "3.6s", delay: "0.9s", tone: "cyan" },
+        { top: "82%", left: "82%", size: 3, dur: "4.0s", delay: "1.9s", tone: "pink" },
+        { top: "91%", left: "24%", size: 3, dur: "3.5s", delay: "2.5s", tone: "" }
+      ];
+
+      var state = {
+        runId: 0,
+        running: false,
+        stopRequested: false,
+        total: 0,
+        checked: 0,
+        liveCount: 0,
+        deadCount: 0,
+        validTokens: [],
+        controllers: [],
+        toastTimer: null,
+        pulseTimer: null,
+        liveTickTimer: null,
+        deadTickTimer: null,
+        dom: {
+          sparkleField: null,
+          progressFill: null,
+          pastedCounterPill: null,
+          liveStatBox: null,
+          deadStatBox: null,
+          liveTokenCount: null,
+          deadTokenCount: null,
+          tokenInput: null,
+          checkBtn: null,
+          clearBtn: null,
+          resultsList: null,
+          quickCopyBtn: null,
+          toastBanner: null
+        }
+      };
+
+      var lastOverflowWarned = false;
+      var lastDisplayedPastedCount = 0;
+
+      // Liên kết các phần tử DOM theo ID
+      function bindDom() {
+        state.dom.sparkleField = document.getElementById("sparkleField");
+        state.dom.progressFill = document.getElementById("progressFill");
+        state.dom.pastedCounterPill = document.getElementById("pastedCounterPill");
+        state.dom.liveStatBox = document.getElementById("liveStatBox");
+        state.dom.deadStatBox = document.getElementById("deadStatBox");
+        state.dom.liveTokenCount = document.getElementById("liveTokenCount");
+        state.dom.deadTokenCount = document.getElementById("deadTokenCount");
+        state.dom.tokenInput = document.getElementById("tokenInput");
+        state.dom.checkBtn = document.getElementById("checkBtn");
+        state.dom.clearBtn = document.getElementById("clearBtn");
+        state.dom.resultsList = document.getElementById("resultsList");
+        state.dom.quickCopyBtn = document.getElementById("quickCopyBtn");
+        state.dom.toastBanner = document.getElementById("toastBanner");
+      }
+
+      // Cập nhật số lượng Token Sống và Token Chết kèm hiệu ứng nhảy số
+      function renderLiveDeadStats(animateKind) {
+        if (state.dom.liveTokenCount) {
+          state.dom.liveTokenCount.textContent = String(state.liveCount);
+        }
+        if (state.dom.deadTokenCount) {
+          state.dom.deadTokenCount.textContent = String(state.deadCount);
+        }
+
+        if ((animateKind === "live" || animateKind === "both") && state.dom.liveStatBox) {
+          state.dom.liveStatBox.classList.remove("is-ticking");
+          void state.dom.liveStatBox.offsetWidth;
+          state.dom.liveStatBox.classList.add("is-ticking");
+          if (state.liveTickTimer) {
+            clearTimeout(state.liveTickTimer);
+          }
+          state.liveTickTimer = setTimeout(function () {
+            if (state.dom.liveStatBox) {
+              state.dom.liveStatBox.classList.remove("is-ticking");
+            }
+          }, 300);
+        }
+
+        if ((animateKind === "dead" || animateKind === "both") && state.dom.deadStatBox) {
+          state.dom.deadStatBox.classList.remove("is-ticking");
+          void state.dom.deadStatBox.offsetWidth;
+          state.dom.deadStatBox.classList.add("is-ticking");
+          if (state.deadTickTimer) {
+            clearTimeout(state.deadTickTimer);
+          }
+          state.deadTickTimer = setTimeout(function () {
+            if (state.dom.deadStatBox) {
+              state.dom.deadStatBox.classList.remove("is-ticking");
+            }
+          }, 300);
+        }
+      }
+
+      // Tạo các hạt ánh sao trên nền toàn trang
+      function renderSparkleField() {
+        if (!state.dom.sparkleField) {
+          return;
+        }
+        var fragment = document.createDocumentFragment();
+        for (var i = 0; i < SPARKLE_POINTS.length; i += 1) {
+          var pt = SPARKLE_POINTS[i];
+          var dot = document.createElement("span");
+          dot.className = "sparkle-dot" + (pt.tone ? " sparkle-dot--" + pt.tone : "");
+          dot.style.top = pt.top;
+          dot.style.left = pt.left;
+          dot.style.width = pt.size + "px";
+          dot.style.height = pt.size + "px";
+          dot.style.setProperty("--twinkle-dur", pt.dur);
+          dot.style.setProperty("--twinkle-delay", pt.delay);
+          fragment.appendChild(dot);
+        }
+        state.dom.sparkleField.innerHTML = "";
+        state.dom.sparkleField.appendChild(fragment);
+      }
+
+      // Hiển thị thông báo toast nhỏ gọn ở đáy màn hình
+      function showToast(message) {
+        if (!state.dom.toastBanner || !message) {
+          return;
+        }
+        state.dom.toastBanner.textContent = String(message);
+        state.dom.toastBanner.classList.add("is-visible");
+        if (state.toastTimer) {
+          clearTimeout(state.toastTimer);
+        }
+        state.toastTimer = setTimeout(function () {
+          if (state.dom.toastBanner) {
+            state.dom.toastBanner.classList.remove("is-visible");
+          }
+        }, 2500);
+      }
+
+      // Gỡ dấu ngoặc đơn hoặc ngoặc kép bao quanh nếu có
+      function stripOuterQuotes(value) {
+        var str = String(value || "").trim();
+        if (
+          str.length >= 2 &&
+          ((str.charAt(0) === '"' && str.charAt(str.length - 1) === '"') ||
+            (str.charAt(0) === "'" && str.charAt(str.length - 1) === "'"))
+        ) {
+          return str.slice(1, -1).trim();
+        }
+        return str;
+      }
+
+      // Làm sạch chuỗi token tài khoản Discord: loại bỏ ký tự ẩn, dấu ngoặc và tiền tố Bot / Bearer nếu có
+      function cleanTokenPiece(rawPiece) {
+        var cleaned = String(rawPiece || "")
+          .replace(/[\u200B-\u200D\uFEFF]/g, "")
+          .trim();
+        cleaned = stripOuterQuotes(cleaned);
+        cleaned = cleaned.replace(/^(Bot|Bearer)\s+/i, "").trim();
+        cleaned = stripOuterQuotes(cleaned);
+        return cleaned;
+      }
+
+      // Trích xuất danh sách token duy nhất (tối đa 100 token) an toàn với xuống dòng và khoảng trắng
+      function extractTokenBatch(rawText) {
+        var normalized = String(rawText || "")
+          .replace(/\r\n|\r/g, "\n")
+          .replace(/[\u200B-\u200D\uFEFF]/g, "");
+
+        var rawLines = normalized.split("\n");
+        var seenTokens = Object.create(null);
+        var uniqueTokens = [];
+        var rawUniqueCount = 0;
+        var strippedPrefixCount = 0;
+
+        for (var i = 0; i < rawLines.length; i += 1) {
+          var line = String(rawLines[i] || "").trim();
+          if (!line) {
+            continue;
+          }
+
+          var tokensInLine = [];
+          var trimmedLine = stripOuterQuotes(line);
+
+          // Nếu cả dòng là "Bot <token>" hoặc "Bearer <token>", bóc tách gọn tiền tố
+          if (/^(Bot|Bearer)\s+/i.test(trimmedLine)) {
+            strippedPrefixCount += 1;
+            var withoutPrefix = trimmedLine.replace(/^(Bot|Bearer)\s+/i, "").trim();
+            if (withoutPrefix) {
+              tokensInLine.push(withoutPrefix);
+            }
+          } else {
+            var spaceParts = line.split(/\s+/);
+            for (var j = 0; j < spaceParts.length; j += 1) {
+              var rawPart = String(spaceParts[j] || "").trim();
+              if (!rawPart) {
+                continue;
+              }
+              if (/^(Bot|Bearer)$/i.test(rawPart)) {
+                strippedPrefixCount += 1;
+                continue;
+              }
+              if (/^(Bot|Bearer)\s+/i.test(stripOuterQuotes(rawPart))) {
+                strippedPrefixCount += 1;
+              }
+              var cleanedPart = cleanTokenPiece(rawPart);
+              if (cleanedPart) {
+                tokensInLine.push(cleanedPart);
+              }
+            }
+          }
+
+          for (var k = 0; k < tokensInLine.length; k += 1) {
+            var tokenCandidate = cleanTokenPiece(tokensInLine[k]);
+            if (!tokenCandidate || /\s/.test(tokenCandidate)) {
+              continue;
+            }
+            var lookupKey = "t:" + tokenCandidate;
+            if (!Object.prototype.hasOwnProperty.call(seenTokens, lookupKey)) {
+              seenTokens[lookupKey] = true;
+              rawUniqueCount += 1;
+              if (uniqueTokens.length < MAX_TOKENS_LIMIT) {
+                uniqueTokens.push(tokenCandidate);
+              }
+            }
+          }
+        }
+
+        return {
+          rawUniqueCount: rawUniqueCount,
+          count: uniqueTokens.length,
+          tokens: uniqueTokens,
+          strippedPrefixCount: strippedPrefixCount
+        };
+      }
+
+      // Kích hoạt hiệu ứng nhảy số khi số lượng token đã dán thay đổi
+      function triggerCounterPulse() {
+        if (!state.dom.pastedCounterPill) {
+          return;
+        }
+        state.dom.pastedCounterPill.classList.remove("is-pulsing");
+        void state.dom.pastedCounterPill.offsetWidth;
+        state.dom.pastedCounterPill.classList.add("is-pulsing");
+        if (state.pulseTimer) {
+          clearTimeout(state.pulseTimer);
+        }
+        state.pulseTimer = setTimeout(function () {
+          if (state.dom.pastedCounterPill) {
+            state.dom.pastedCounterPill.classList.remove("is-pulsing");
+          }
+        }, 340);
+      }
+
+      // Đồng bộ nhãn "Token đã dán: N" (0 -> 100) và cảnh báo khi vượt quá 100 token
+      function syncPastedTokenCounter(options, overrideText) {
+        if (!state.dom.pastedCounterPill) {
+          return;
+        }
+        var opts = options || {};
+        var rawText =
+          typeof overrideText === "string"
+            ? overrideText
+            : state.dom.tokenInput
+            ? state.dom.tokenInput.value
+            : "";
+        var batch = extractTokenBatch(rawText);
+        var displayedCount = Math.min(batch.count, MAX_TOKENS_LIMIT);
+        var isOverLimit = batch.rawUniqueCount > MAX_TOKENS_LIMIT;
+        var countChanged = displayedCount !== lastDisplayedPastedCount;
+
+        lastDisplayedPastedCount = displayedCount;
+        state.dom.pastedCounterPill.textContent = "Token đã dán: " + displayedCount;
+        state.dom.pastedCounterPill.classList.toggle("is-capped", isOverLimit);
+
+        if (opts.pulse || countChanged) {
+          triggerCounterPulse();
+        }
+
+        if (isOverLimit) {
+          if (opts.warnOverflow && !lastOverflowWarned) {
+            showToast("Chỉ hỗ trợ tối đa 100 token mỗi lần kiểm tra!");
+            lastOverflowWarned = true;
+          }
+        } else {
+          lastOverflowWarned = false;
+        }
+      }
+
+      // Làm mờ chuỗi token để hiển thị gọn trên hàng kết quả
+      function maskToken(token) {
+        var str = String(token || "");
+        if (!str) {
+          return "••••••••";
+        }
+        if (str.length <= 14) {
+          var prefixLen = Math.max(2, Math.floor(str.length / 3));
+          var suffixLen = Math.max(2, Math.floor(str.length / 4));
+          return str.slice(0, prefixLen) + "••••" + str.slice(-suffixLen);
+        }
+        return str.slice(0, 8) + "••••••" + str.slice(-6);
+      }
+
+      // Định dạng tên người dùng @username từ phản hồi /users/@me (từ chối nếu là tài khoản bot)
+      function formatUserHandle(data) {
+        if (!data || typeof data !== "object") {
+          return "";
+        }
+        if (data.bot === true) {
+          return "";
+        }
+        var rawUsername = typeof data.username === "string" ? data.username.trim() : "";
+        if (!rawUsername) {
+          return "";
+        }
+        var discriminator =
+          typeof data.discriminator === "string" ? data.discriminator.trim() : "";
+        if (discriminator && discriminator !== "0" && discriminator !== "0000") {
+          return "@" + rawUsername + "#" + discriminator;
+        }
+        return "@" + rawUsername;
+      }
+
+      // Chuẩn hóa token tài khoản Discord thuần túy (tuyệt đối không dùng tiền tố Bot)
+      function sanitizeDiscordUserToken(token) {
+        var clean = cleanTokenPiece(token);
+        if (!clean || /\s/.test(clean)) {
+          return "";
+        }
+        return clean;
+      }
+
+      // Cập nhật thanh tiến độ theo số token đã xử lý
+      function renderProgressBar() {
+        if (!state.dom.progressFill) {
+          return;
+        }
+        var pct = state.total > 0 ? Math.min(100, Math.round((state.checked / state.total) * 100)) : 0;
+        state.dom.progressFill.style.width = pct + "%";
+      }
+
+      // Đồng bộ trạng thái nút Kiểm tra/Dừng, nút Xoá, ô nhập và nút Sao chép nhanh
+      function renderControls() {
+        if (state.dom.checkBtn) {
+          if (state.running) {
+            state.dom.checkBtn.textContent = state.stopRequested ? "Đang dừng..." : "Dừng";
+            state.dom.checkBtn.classList.add("is-stopping");
+            state.dom.checkBtn.disabled = state.stopRequested;
+          } else {
+            state.dom.checkBtn.textContent = "Kiểm tra";
+            state.dom.checkBtn.classList.remove("is-stopping");
+            state.dom.checkBtn.disabled = false;
+          }
+        }
+
+        if (state.dom.clearBtn) {
+          state.dom.clearBtn.disabled = false;
+        }
+
+        if (state.dom.tokenInput) {
+          state.dom.tokenInput.disabled = state.running;
+        }
+
+        if (state.dom.quickCopyBtn) {
+          state.dom.quickCopyBtn.disabled = state.validTokens.length === 0;
+        }
+      }
+
+      // Chặn chọn văn bản, sao chép, cắt, menu ngữ cảnh và kéo thả trực tiếp trên kết quả
+      function preventClipboardAction(event) {
+        if (event && typeof event.preventDefault === "function") {
+          event.preventDefault();
+        }
+        return false;
+      }
+
+      function attachRowNonCopyableGuards(rowEl) {
+        if (!rowEl) {
+          return;
+        }
+        rowEl.addEventListener("selectstart", preventClipboardAction, { passive: false });
+        rowEl.addEventListener("copy", preventClipboardAction, { passive: false });
+        rowEl.addEventListener("cut", preventClipboardAction, { passive: false });
+        rowEl.addEventListener("contextmenu", preventClipboardAction, { passive: false });
+        rowEl.addEventListener("dragstart", preventClipboardAction, { passive: false });
+      }
+
+      // Hiển thị trạng thái rỗng ban đầu
+      function renderEmptyResults() {
+        if (!state.dom.resultsList) {
+          return;
+        }
+        var emptyEl = document.createElement("p");
+        emptyEl.className = "results-empty";
+        emptyEl.textContent = "Chưa có kết quả nào.";
+        attachRowNonCopyableGuards(emptyEl);
+        state.dom.resultsList.innerHTML = "";
+        state.dom.resultsList.appendChild(emptyEl);
+      }
+
+      // Ghi nhận và hiển thị kết quả của từng token đã kiểm tra
+      function appendResultRow(token, isValid, userHandle) {
+        if (!state.dom.resultsList) {
+          return;
+        }
+
+        var emptyPlaceholder = state.dom.resultsList.querySelector(".results-empty");
+        if (emptyPlaceholder) {
+          state.dom.resultsList.innerHTML = "";
+        }
+
+        var nearBottom =
+          state.dom.resultsList.scrollHeight -
+            state.dom.resultsList.scrollTop -
+            state.dom.resultsList.clientHeight <=
+            48;
+
+        var row = document.createElement("div");
+        row.className = "result-item";
+
+        var leftGroup = document.createElement("div");
+        leftGroup.className = "result-left";
+
+        var tokenSpan = document.createElement("span");
+        tokenSpan.className = "masked-token";
+        tokenSpan.textContent = maskToken(token);
+        leftGroup.appendChild(tokenSpan);
+
+        if (isValid && userHandle) {
+          var handleBadge = document.createElement("span");
+          handleBadge.className = "handle-badge";
+          handleBadge.textContent = userHandle;
+          leftGroup.appendChild(handleBadge);
+        }
+
+        var dot = document.createElement("span");
+        dot.className = "status-dot " + (isValid ? "is-valid" : "is-invalid");
+
+        row.appendChild(leftGroup);
+        row.appendChild(dot);
+        attachRowNonCopyableGuards(row);
+        state.dom.resultsList.appendChild(row);
+
+        if (nearBottom) {
+          state.dom.resultsList.scrollTop = state.dom.resultsList.scrollHeight;
+        }
+      }
+
+      // Tạm dừng có thể hủy ngay khi người dùng nhấn Dừng, Xoá hoặc bắt đầu lượt mới
+      function sleepCancellable(ms, activeRunId) {
+        return new Promise(function (resolve) {
+          if (state.stopRequested || state.runId !== activeRunId || ms <= 0) {
+            resolve();
+            return;
+          }
+
+          var settled = false;
+          var timer = null;
+          var pollTimer = null;
+
+          function finish() {
+            if (settled) {
+              return;
+            }
+            settled = true;
+            if (timer !== null) {
+              clearTimeout(timer);
+              timer = null;
+            }
+            if (pollTimer !== null) {
+              clearTimeout(pollTimer);
+              pollTimer = null;
+            }
+            resolve();
+          }
+
+          timer = setTimeout(finish, ms);
+
+          function checkState() {
+            if (settled) {
+              return;
+            }
+            if (state.stopRequested || state.runId !== activeRunId) {
+              finish();
+              return;
+            }
+            pollTimer = setTimeout(checkState, 50);
+          }
+
+          pollTimer = setTimeout(checkState, 50);
+        });
+      }
+
+      // Đọc thời gian chờ khi gặp HTTP 429 từ header Retry-After hoặc JSON body
+      function parseRetryAfterMs(response, rawBodyText) {
+        var retryDelayMs = 0;
+        if (response && response.headers && typeof response.headers.get === "function") {
+          var headerVal = response.headers.get("Retry-After");
+          if (headerVal !== null && headerVal !== "") {
+            var parsedHeader = Number(headerVal);
+            if (!isNaN(parsedHeader) && parsedHeader > 0) {
+              retryDelayMs = parsedHeader > 100 ? Math.round(parsedHeader) : Math.round(parsedHeader * 1000);
+            }
+          }
+        }
+        if (retryDelayMs <= 0 && rawBodyText) {
+          try {
+            var parsedBody = JSON.parse(rawBodyText);
+            if (parsedBody && typeof parsedBody.retry_after === "number" && parsedBody.retry_after > 0) {
+              retryDelayMs =
+                parsedBody.retry_after > 100
+                  ? Math.round(parsedBody.retry_after)
+                  : Math.round(parsedBody.retry_after * 1000);
+            }
+          } catch (parseErr) {
+            // Bỏ qua khi nội dung 429 không phải JSON
+          }
+        }
+        if (retryDelayMs > 0) {
+          return Math.min(MAX_RETRY_MS, Math.max(PACING_DELAY_MS, retryDelayMs + 120));
+        }
+        return FALLBACK_RETRY_MS;
+      }
+
+      // Gửi yêu cầu kiểm tra tới Discord API v10 /users/@me với token tài khoản thuần túy và timeout 10s
+      async function fetchDiscordUserMe(rawDiscordToken, activeRunId) {
+        var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+        if (controller) {
+          state.controllers.push(controller);
+        }
+
+        var timeoutId = null;
+
+        try {
+          if (controller) {
+            timeoutId = setTimeout(function () {
+              try {
+                controller.abort();
+              } catch (abortErr) {
+                // Bỏ qua nếu yêu cầu đã kết thúc
+              }
+            }, REQUEST_TIMEOUT_MS);
+          }
+
+          var options = {
+            method: "GET",
+            headers: {
+              Authorization: rawDiscordToken
+            }
+          };
+          if (controller) {
+            options.signal = controller.signal;
+          }
+
+          var response = await fetch(DISCORD_ME_ENDPOINT, options);
+          return {
+            response: response,
+            staleRun: state.runId !== activeRunId
+          };
+        } finally {
+          if (timeoutId !== null) {
+            clearTimeout(timeoutId);
+          }
+          if (controller) {
+            var idx = state.controllers.indexOf(controller);
+            if (idx !== -1) {
+              state.controllers.splice(idx, 1);
+            }
+          }
+        }
+      }
+
+      // Kiểm tra duy nhất token tài khoản Discord qua /users/@me, tuyệt đối không dùng hoặc thử lại với Bot
+      async function checkSingleToken(token, activeRunId) {
+        var userToken = sanitizeDiscordUserToken(token);
+        if (!userToken) {
+          return { isValid: false, handle: "", cancelled: false };
+        }
+
+        var attempt = 0;
+
+        while (attempt <= MAX_RATE_LIMIT_RETRIES) {
+          if (state.stopRequested || state.runId !== activeRunId) {
+            return { isValid: false, handle: "", cancelled: true };
+          }
+
+          try {
+            var outcome = await fetchDiscordUserMe(userToken, activeRunId);
+            if (state.runId !== activeRunId) {
+              return { isValid: false, handle: "", cancelled: true };
+            }
+            if (state.stopRequested) {
+              return { isValid: false, handle: "", cancelled: true };
+            }
+
+            var response = outcome ? outcome.response : null;
+            if (!response) {
+              return { isValid: false, handle: "", cancelled: false };
+            }
+
+            if (response.status === 429) {
+              var bodyText = "";
+              try {
+                bodyText = await response.text();
+              } catch (readErr) {
+                bodyText = "";
+              }
+              var waitMs = parseRetryAfterMs(response, bodyText);
+              attempt += 1;
+              if (attempt <= MAX_RATE_LIMIT_RETRIES && !state.stopRequested && state.runId === activeRunId) {
+                showToast("Đang chờ giới hạn tốc độ Discord (" + Math.ceil(waitMs / 1000) + "s)...");
+                await sleepCancellable(waitMs, activeRunId);
+                continue;
+              }
+              return { isValid: false, handle: "", cancelled: false };
+            }
+
+            if (response.ok) {
+              var userData = null;
+              try {
+                userData = await response.json();
+              } catch (jsonErr) {
+                userData = null;
+              }
+              if (userData && userData.bot === true) {
+                return { isValid: false, handle: "", cancelled: false };
+              }
+              return {
+                isValid: true,
+                handle: formatUserHandle(userData),
+                cancelled: false
+              };
+            }
+
+            return { isValid: false, handle: "", cancelled: false };
+          } catch (netErr) {
+            if (state.stopRequested || state.runId !== activeRunId) {
+              return { isValid: false, handle: "", cancelled: true };
+            }
+            attempt += 1;
+            if (attempt <= 1) {
+              await sleepCancellable(PACING_DELAY_MS, activeRunId);
+              continue;
+            }
+            return { isValid: false, handle: "", cancelled: false };
+          }
+        }
+
+        return { isValid: false, handle: "", cancelled: false };
+      }
+
+      // Chạy kiểm tra tuần tự từng token, đảm bảo mọi token trong lô đều cập nhật bộ đếm, tiến độ, kết quả và nút
+      async function runTokenChecker(tokens) {
+        var queue = tokens.slice(0, MAX_TOKENS_LIMIT);
+        state.runId += 1;
+        var activeRunId = state.runId;
+
+        state.running = true;
+        state.stopRequested = false;
+        state.total = queue.length;
+        state.checked = 0;
+        state.liveCount = 0;
+        state.deadCount = 0;
+        state.validTokens = [];
+        state.controllers = [];
+
+        if (state.dom.resultsList) {
+          state.dom.resultsList.innerHTML = "";
+        }
+
+        renderLiveDeadStats(null);
+        renderProgressBar();
+        renderControls();
+
+        try {
+          for (var idx = 0; idx < queue.length; idx += 1) {
+            if (state.stopRequested || state.runId !== activeRunId) {
+              break;
+            }
+
+            if (idx > 0) {
+              await sleepCancellable(PACING_DELAY_MS, activeRunId);
+              if (state.stopRequested || state.runId !== activeRunId) {
+                break;
+              }
+            }
+
+            var currentToken = queue[idx];
+            var result = { isValid: false, handle: "", cancelled: false };
+
+            try {
+              result = await checkSingleToken(currentToken, activeRunId);
+            } catch (checkErr) {
+              result = {
+                isValid: false,
+                handle: "",
+                cancelled: state.stopRequested || state.runId !== activeRunId
+              };
+            }
+
+            if (state.runId !== activeRunId) {
+              return;
+            }
+
+            if (state.stopRequested || result.cancelled) {
+              break;
+            }
+
+            state.checked += 1;
+            if (result.isValid) {
+              state.liveCount += 1;
+              state.validTokens.push(currentToken);
+            } else {
+              state.deadCount += 1;
+            }
+
+            renderLiveDeadStats(result.isValid ? "live" : "dead");
+            appendResultRow(currentToken, result.isValid, result.handle);
+            renderProgressBar();
+            renderControls();
+          }
+        } finally {
+          if (state.runId === activeRunId) {
+            var wasStopped = state.stopRequested;
+            state.running = false;
+            state.stopRequested = false;
+            state.controllers = [];
+
+            renderProgressBar();
+            renderControls();
+
+            if (wasStopped) {
+              showToast("Đã dừng kiểm tra token");
+            } else {
+              showToast("Hoàn tất kiểm tra token");
+            }
+          }
+        }
+      }
+
+      // Hủy toàn bộ request đang chạy
+      function abortActiveControllers() {
+        var activeControllers = state.controllers.slice();
+        state.controllers = [];
+        for (var i = 0; i < activeControllers.length; i += 1) {
+          try {
+            activeControllers[i].abort();
+          } catch (abortErr) {
+            // Bỏ qua nếu yêu cầu đã kết thúc
+          }
+        }
+      }
+
+      // Dừng lượt quét hiện tại
+      function requestStopChecker() {
+        if (!state.running || state.stopRequested) {
+          return;
+        }
+        state.stopRequested = true;
+        renderControls();
+        abortActiveControllers();
+      }
+
+      // Xoá toàn bộ dữ liệu và đặt lại giao diện về trạng thái ban đầu
+      function handleClearClick() {
+        state.runId += 1;
+        state.running = false;
+        state.stopRequested = false;
+        state.total = 0;
+        state.checked = 0;
+        state.liveCount = 0;
+        state.deadCount = 0;
+        state.validTokens = [];
+        lastOverflowWarned = false;
+        lastDisplayedPastedCount = 0;
+        abortActiveControllers();
+
+        if (state.dom.tokenInput) {
+          state.dom.tokenInput.disabled = false;
+          state.dom.tokenInput.value = "";
+        }
+
+        renderLiveDeadStats(null);
+        syncPastedTokenCounter({ pulse: true, warnOverflow: false }, "");
+        renderProgressBar();
+        renderEmptyResults();
+        renderControls();
+        showToast("Đã xoá toàn bộ dữ liệu");
+      }
+
+      // Xử lý khi nhấn nút Kiểm tra / Dừng
+      function handleCheckClick() {
+        if (state.running) {
+          requestStopChecker();
+          return;
+        }
+
+        var rawText = state.dom.tokenInput ? state.dom.tokenInput.value : "";
+        var batch = extractTokenBatch(rawText);
+
+        syncPastedTokenCounter({ pulse: true, warnOverflow: false }, rawText);
+
+        if (batch.tokens.length === 0) {
+          showToast("Vui lòng nhập ít nhất 1 token");
+          return;
+        }
+
+        if (batch.strippedPrefixCount > 0) {
+          showToast("Đã tự động loại bỏ tiền tố Bot/Bearer");
+        }
+
+        if (batch.rawUniqueCount > MAX_TOKENS_LIMIT) {
+          showToast("Chỉ kiểm tra tối đa 100 token đầu tiên");
+        }
+
+        runTokenChecker(batch.tokens);
+      }
+
+      // Sao chép chuỗi vào clipboard có fallback tương thích iFrame / trình duyệt cũ
+      function copyToClipboard(text) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          return navigator.clipboard.writeText(text).then(
+            function () {
+              return true;
+            },
+            function () {
+              return fallbackExecCopy(text);
+            }
+          );
+        }
+        return Promise.resolve(fallbackExecCopy(text));
+      }
+
+      function fallbackExecCopy(text) {
+        if (typeof document.execCommand !== "function") {
+          return false;
+        }
+        var helper = document.createElement("textarea");
+        helper.value = text;
+        helper.setAttribute("readonly", "");
+        helper.style.position = "fixed";
+        helper.style.top = "-9999px";
+        helper.style.left = "-9999px";
+        document.body.appendChild(helper);
+        helper.focus();
+        helper.select();
+        try {
+          helper.setSelectionRange(0, helper.value.length);
+        } catch (selErr) {
+          // Bỏ qua nếu trình duyệt không hỗ trợ setSelectionRange trên phần tử ẩn
+        }
+        var copied = false;
+        try {
+          copied = document.execCommand("copy");
+        } catch (execErr) {
+          copied = false;
+        }
+        document.body.removeChild(helper);
+        return copied;
+      }
+
+      // Sao chép nhanh danh sách token hợp lệ phân tách bằng xuống dòng
+      function handleQuickCopyClick() {
+        if (!state.validTokens.length) {
+          showToast("Chưa có token hợp lệ để sao chép");
+          return;
+        }
+
+        var content = state.validTokens.join("\n");
+        copyToClipboard(content).then(function (ok) {
+          if (ok) {
+            showToast("Đã sao chép " + state.validTokens.length + " token hợp lệ");
+          } else {
+            showToast("Không thể sao chép trên trình duyệt này");
+          }
+        });
+      }
+
+      // Chặn copy / cut / contextmenu / dragstart trong khung kết quả
+      function bindResultsGuards() {
+        if (!state.dom.resultsList) {
+          return;
+        }
+        state.dom.resultsList.addEventListener("copy", preventClipboardAction, { passive: false });
+        state.dom.resultsList.addEventListener("cut", preventClipboardAction, { passive: false });
+        state.dom.resultsList.addEventListener("contextmenu", preventClipboardAction, { passive: false });
+        state.dom.resultsList.addEventListener("dragstart", preventClipboardAction, { passive: false });
+      }
+
+      // Đồng bộ bộ đếm token đã dán ngay và sau khi DOM cập nhật giá trị dán
+      function scheduleCounterSync(pulse, warnOverflow, pastedText) {
+        syncPastedTokenCounter({ pulse: pulse, warnOverflow: warnOverflow }, pastedText);
+        if (typeof requestAnimationFrame === "function") {
+          requestAnimationFrame(function () {
+            syncPastedTokenCounter({ pulse: pulse, warnOverflow: warnOverflow });
+          });
+        }
+        setTimeout(function () {
+          syncPastedTokenCounter({ pulse: pulse, warnOverflow: warnOverflow });
+        }, 0);
+      }
+
+      function bindEvents() {
+        if (state.dom.tokenInput) {
+          state.dom.tokenInput.addEventListener("paste", function (ev) {
+            var clipboardText = "";
+            if (ev && ev.clipboardData && typeof ev.clipboardData.getData === "function") {
+              clipboardText = ev.clipboardData.getData("text");
+            }
+            scheduleCounterSync(true, true, clipboardText || undefined);
+          });
+
+          state.dom.tokenInput.addEventListener("input", function () {
+            scheduleCounterSync(true, true);
+          });
+
+          state.dom.tokenInput.addEventListener("change", function () {
+            syncPastedTokenCounter({ pulse: false, warnOverflow: true });
+          });
+
+          state.dom.tokenInput.addEventListener("cut", function () {
+            scheduleCounterSync(true, false);
+          });
+
+          state.dom.tokenInput.addEventListener("drop", function () {
+            scheduleCounterSync(true, true);
+          });
+
+          state.dom.tokenInput.addEventListener("compositionend", function () {
+            scheduleCounterSync(true, false);
+          });
+        }
+
+        if (state.dom.checkBtn) {
+          state.dom.checkBtn.addEventListener("click", handleCheckClick);
+        }
+
+        if (state.dom.clearBtn) {
+          state.dom.clearBtn.addEventListener("click", handleClearClick);
+        }
+
+        if (state.dom.quickCopyBtn) {
+          state.dom.quickCopyBtn.addEventListener("click", handleQuickCopyClick);
+        }
+
+        bindResultsGuards();
+
+        window.addEventListener("pagehide", function () {
+          state.runId += 1;
+          state.stopRequested = true;
+          if (state.toastTimer) {
+            clearTimeout(state.toastTimer);
+            state.toastTimer = null;
+          }
+          if (state.pulseTimer) {
+            clearTimeout(state.pulseTimer);
+            state.pulseTimer = null;
+          }
+          if (state.liveTickTimer) {
+            clearTimeout(state.liveTickTimer);
+            state.liveTickTimer = null;
+          }
+          if (state.deadTickTimer) {
+            clearTimeout(state.deadTickTimer);
+            state.deadTickTimer = null;
+          }
+          abortActiveControllers();
+        });
+      }
+
+      function init() {
+        bindDom();
+        renderSparkleField();
+        renderEmptyResults();
+        bindEvents();
+        renderLiveDeadStats(null);
+        syncPastedTokenCounter({ pulse: false, warnOverflow: false }, "");
+        renderProgressBar();
+        renderControls();
+      }
+
+      window.addEventListener("unhandledrejection", function (ev) {
+        if (ev && typeof ev.preventDefault === "function") {
+          ev.preventDefault();
+        }
+      });
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
